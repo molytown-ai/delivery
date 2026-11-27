@@ -9,12 +9,14 @@ import 'package:efood_multivendor_driver/controller/notification_controller.dart
 import 'package:efood_multivendor_driver/controller/order_controller.dart';
 import 'package:efood_multivendor_driver/controller/splash_controller.dart';
 import 'package:efood_multivendor_driver/controller/theme_controller.dart';
+import 'package:efood_multivendor_driver/controller/wallet_controller.dart';
 import 'package:efood_multivendor_driver/data/repository/auth_repo.dart';
 import 'package:efood_multivendor_driver/data/repository/chat_repo.dart';
 import 'package:efood_multivendor_driver/data/repository/language_repo.dart';
 import 'package:efood_multivendor_driver/data/repository/notification_repo.dart';
 import 'package:efood_multivendor_driver/data/repository/order_repo.dart';
 import 'package:efood_multivendor_driver/data/repository/splash_repo.dart';
+import 'package:efood_multivendor_driver/data/repository/wallet_repo.dart';
 import 'package:efood_multivendor_driver/data/api/api_client.dart';
 import 'package:efood_multivendor_driver/util/app_constants.dart';
 import 'package:efood_multivendor_driver/data/model/response/language_model.dart';
@@ -35,6 +37,7 @@ Future<Map<String, Map<String, String>>> init() async {
   Get.lazyPut(() => OrderRepo(apiClient: Get.find(), sharedPreferences: Get.find()));
   Get.lazyPut(() => NotificationRepo(apiClient: Get.find(), sharedPreferences: Get.find()));
   Get.lazyPut(() => ChatRepo(apiClient: Get.find(), sharedPreferences: Get.find()));
+  Get.lazyPut(() => WalletRepo(apiClient: Get.find(), sharedPreferences: Get.find()));
 
   // Controller
   Get.lazyPut(() => ThemeController(sharedPreferences: Get.find()));
@@ -45,6 +48,7 @@ Future<Map<String, Map<String, String>>> init() async {
   Get.lazyPut(() => OrderController(orderRepo: Get.find()));
   Get.lazyPut(() => NotificationController(notificationRepo: Get.find()));
   Get.lazyPut(() => ChatController(chatRepo: Get.find()));
+  Get.lazyPut(() => WalletController(walletRepo: Get.find()));
 
   // Retrieving localized data
   Map<String, Map<String, String>> languages = {};

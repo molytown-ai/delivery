@@ -59,11 +59,34 @@ class DateConverter {
     return DateFormat(_timeFormatter()).format(DateFormat('hh:mm:ss').parse(time));
   }
 
-  static int timeDistanceInMin(String time) {
-    DateTime currentTime = Get.find<SplashController>().currentTime;
-    DateTime rangeTime = dateTimeStringToDate(time);
-    return currentTime.difference(rangeTime).inMinutes;
+  static String timeDistanceInMin(String time) {
+    // DateTime currentTime = Get.find<SplashController>().currentTime;
+    // DateTime rangeTime = dateTimeStringToDate(time);
+    // return currentTime.difference(rangeTime).inMinutes;
+     final DateTime now = DateTime.now().toUtc();
+  final DateTime dateTime = DateTime.parse('2025-07-10 10:16:29').toUtc();
+  final Duration diff = now.difference(dateTime);
+  if (diff.inMinutes < 1) {
+    return "Just now";
+  } else if (diff.inMinutes < 60) {
+    return "${diff.inMinutes} mins ago";
+  } else if (diff.inHours < 24) {
+    return "${diff.inHours} hour${diff.inHours == 1 ? '' : 's'} ago";
+  } else if (diff.inDays < 7) {
+    return "${diff.inDays} day${diff.inDays == 1 ? '' : 's'} ago";
+  } else {
+    // Older than 7 days → format as "on Jun 24"
+    return "on ${_formatDate(dateTime)}";
   }
+  }
+
+  static String _formatDate(DateTime date) {
+  final months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+  ];
+  return "${months[date.month - 1]} ${date.day}";
+}
 
   static String _timeFormatter() {
     return Get.find<SplashController>().configModel!.timeformat == '24' ? 'HH:mm' : 'hh:mm a';

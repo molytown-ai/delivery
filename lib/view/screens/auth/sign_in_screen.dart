@@ -44,6 +44,7 @@ class _SignInScreenState extends State<SignInScreen> {
     countrySet.add(Get.find<SplashController>().configModel!.country ?? '');
     _countries.addAll(countrySet.toList());
     _loadCountry(_countries);
+    Get.find<AuthController>().checkBiometricAvailability();
 
   }
 
@@ -147,6 +148,23 @@ class _SignInScreenState extends State<SignInScreen> {
                       buttonText: 'sign_in'.tr,
                       onPressed: () => _login(authController, _phoneController, _passwordController, _countryDialCode!, context),
                     ) : const Center(child: CircularProgressIndicator()),
+                    const SizedBox(height: Dimensions.paddingSizeSmall),
+
+                    if (authController.isBiometricEnabled() && authController.biometricAvailable)
+                      TextButton.icon(
+                        onPressed: authController.isLoading ? null : () async {
+                          authController.biometricLogin().then((status) async {
+                            if (status.isSuccess) {
+                              await Get.find<AuthController>().getProfile();
+                              Get.offAllNamed(RouteHelper.getInitialRoute());
+                            } else {
+                              showCustomSnackBar(status.message);
+                            }
+                          });
+                        },
+                        icon: Icon(Icons.fingerprint, size: 28, color: Theme.of(context).primaryColor),
+                        label: Text('biometric_login'.tr, style: robotoMedium.copyWith(color: Theme.of(context).primaryColor)),
+                      ),
                     SizedBox(height: Get.find<SplashController>().configModel!.toggleDmRegistration! ? Dimensions.paddingSizeSmall : 0),
 
                     Get.find<SplashController>().configModel!.toggleDmRegistration! ? TextButton(
@@ -192,7 +210,7 @@ class _SignInScreenState extends State<SignInScreen> {
       showCustomSnackBar('invalid_phone_number'.tr);
     }else if (password.isEmpty) {
       showCustomSnackBar('enter_password'.tr);
-    }else if (password.length < 6) {
+    }else if (password.length <= 4) {
       showCustomSnackBar('password_should_be'.tr);
     }else {
       authController.login(numberWithCountryCode, password).then((status) async {

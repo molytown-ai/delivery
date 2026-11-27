@@ -45,3 +45,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# stray backend files & signing keys (not part of app)
+/app/
+/database/
+/routes/
+*.jks
+*.pem
+android/.settings/
+ios/Flutter/ephemeral/

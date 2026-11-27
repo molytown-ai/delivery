@@ -40,6 +40,7 @@ class ConfigModel {
   String? additionalChargeName;
   bool? dmPictureUploadStatus;
   List<String>? zoneCountries;
+  List<dynamic>? activePaymentMethodList;
 
   ConfigModel(
       {this.businessName,
@@ -83,6 +84,7 @@ class ConfigModel {
         this.additionalChargeName,
         this.dmPictureUploadStatus,
         this.zoneCountries,
+        this.activePaymentMethodList,
       });
 
   ConfigModel.fromJson(Map<String, dynamic> json) {
@@ -91,7 +93,8 @@ class ConfigModel {
     address = json['address'];
     phone = json['phone'];
     email = json['email'];
-    baseUrls = json['base_urls'] != null ? BaseUrls.fromJson(json['base_urls']) : null;
+    final baseUrlsJson = json['base_urls'] ?? json['baseUrls'];
+    baseUrls = baseUrlsJson != null ? BaseUrls.fromJson(baseUrlsJson) : null;
     currencySymbol = json['currency_symbol'];
     cashOnDelivery = json['cash_on_delivery'];
     digitalPayment = json['digital_payment'];
@@ -100,12 +103,12 @@ class ConfigModel {
     aboutUs = json['about_us'];
     country = json['country'];
     defaultLocation = json['default_location'] != null ? DefaultLocation.fromJson(json['default_location']) : null;
-    appUrlAndroid = json['app_url_android'];
-    appUrlIos = json['app_url_ios'];
+    appUrlAndroid = json['app_url_android_deliveryman'] ?? json['app_url_android'];
+    appUrlIos = json['app_url_ios_deliveryman'] ?? json['app_url_ios'];
     customerVerification = json['customer_verification'];
     orderDeliveryVerification = json['order_delivery_verification'];
     currencySymbolDirection = json['currency_symbol_direction'];
-    appMinimumVersionAndroid = json['app_minimum_version_android_deliveryman'].toDouble();
+    appMinimumVersionAndroid = json['app_minimum_version_android_deliveryman'] != null ? json['app_minimum_version_android_deliveryman'].toDouble() : 0.0;
     // perKmShippingCharge = json['per_km_shipping_charge'].toDouble();
     // minimumShippingCharge = json['minimum_shipping_charge'].toDouble();
     freeDeliveryOver = (json['free_delivery_over'] != null && json['free_delivery_over'] != 'null') ? double.parse(json['free_delivery_over'].toString()) : null;
@@ -127,6 +130,7 @@ class ConfigModel {
     additionalChargeName = json['additional_charge_name'];
     dmPictureUploadStatus = json['dm_picture_upload_status'] == 1 ? true : false;
     zoneCountries = json['zone_countries']?.cast<String>();
+    activePaymentMethodList = json['active_payment_method_list'] is List ? json['active_payment_method_list'] : null;
   }
 
   Map<String, dynamic> toJson() {
@@ -176,6 +180,7 @@ class ConfigModel {
     data['additional_charge_name'] = additionalChargeName;
     data['dm_picture_upload_status'] = dmPictureUploadStatus;
     data['zone_countries'] = zoneCountries;
+    data['active_payment_method_list'] = activePaymentMethodList;
     return data;
   }
 }

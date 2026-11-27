@@ -19,6 +19,9 @@ import 'package:efood_multivendor_driver/view/screens/order/running_order_screen
 import 'package:efood_multivendor_driver/view/screens/profile/update_profile_screen.dart';
 import 'package:efood_multivendor_driver/view/screens/splash/splash_screen.dart';
 import 'package:efood_multivendor_driver/view/screens/update/update_screen.dart';
+import 'package:efood_multivendor_driver/view/screens/wallet/earning_report_screen.dart';
+import 'package:efood_multivendor_driver/view/screens/wallet/wallet_screen.dart';
+import 'package:efood_multivendor_driver/view/screens/wallet/withdraw_methods_screen.dart';
 import 'package:get/get.dart';
 
 class RouteHelper {
@@ -41,6 +44,9 @@ class RouteHelper {
   static const String conversationListScreen = '/conversation-list-screen';
   static const String deliveryManRegistration = '/delivery-man-registration';
   static const String incentive = '/incentive';
+  static const String earningReport = '/earning-report';
+  static const String wallet = '/wallet';
+  static const String withdrawMethods = '/withdraw-methods';
 
   static String getInitialRoute() => initial;
   static String getSplashRoute(NotificationBody? body) {
@@ -80,6 +86,9 @@ class RouteHelper {
   static String getConversationListRoute() => conversationListScreen;
   static String getDeliverymanRegistrationRoute() => deliveryManRegistration;
   static String getIncentiveRoute() => incentive;
+  static String getEarningReportRoute() => earningReport;
+  static String getWalletRoute() => wallet;
+  static String getWithdrawMethodsRoute() => withdrawMethods;
 
 
   static List<GetPage> routes = [
@@ -92,7 +101,7 @@ class RouteHelper {
       }
       return SplashScreen(body: data);
     }),
-    GetPage(name: signIn, page: () => SignInScreen()),
+    GetPage(name: signIn, page: () => const SignInScreen()),
     GetPage(name: verification, page: () => VerificationScreen(number: Get.parameters['number'])),
     GetPage(name: main, page: () => DashboardScreen(
       pageIndex: Get.parameters['page'] == 'home' ? 0 : Get.parameters['page'] == 'order-request' ? 1
@@ -133,5 +142,8 @@ class RouteHelper {
     GetPage(name: conversationListScreen, page: () => const ConversationScreen()),
     GetPage(name: deliveryManRegistration, page: () => const DeliveryManRegistrationScreen()),
     GetPage(name: incentive, page: () => const IncentiveScreen()),
+    GetPage(name: earningReport, page: () => const EarningReportScreen()),
+    GetPage(name: wallet, page: () => const WalletScreen()),
+    GetPage(name: withdrawMethods, page: () => const WithdrawMethodsScreen()),
   ];
 }

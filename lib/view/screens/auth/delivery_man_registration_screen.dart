@@ -281,7 +281,7 @@ class _DeliveryManRegistrationScreenState extends State<DeliveryManRegistrationS
                             if(!authController.showPassView){
                               authController.showHidePass();
                             }
-                            authController.validPassCheck(value);
+                             authController.validPassCheckCustom(value);                            
                           }else{
                             if(authController.showPassView){
                               authController.showHidePass();
@@ -563,7 +563,7 @@ class _DeliveryManRegistrationScreenState extends State<DeliveryManRegistrationS
         showCustomSnackBar('enter_a_valid_phone_number'.tr);
       }else if(password.isEmpty) {
         showCustomSnackBar('enter_password_for_delivery_man'.tr);
-      }else if(password.length < 6) {
+      }else if(password.length  <= 4) {
         showCustomSnackBar('password_should_be'.tr);
       }else if(password != confirmPass) {
         showCustomSnackBar('password_does_not_match'.tr);

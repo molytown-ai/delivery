@@ -1,3 +1,4 @@
+import 'package:efood_multivendor_driver/controller/auth_controller.dart';
 import 'package:efood_multivendor_driver/controller/splash_controller.dart';
 import 'package:efood_multivendor_driver/data/api/api_checker.dart';
 import 'package:efood_multivendor_driver/data/api/api_client.dart';
@@ -26,8 +27,21 @@ class OrderController extends GetxController implements GetxService {
   List<OrderDetailsModel>? _orderDetailsModel;
   List<IgnoreModel> _ignoredRequests = [];
   bool _isLoading = false;
-  Position _position = const Position(longitude: 0, latitude: 0, timestamp: null, accuracy: 1, altitude: 1, heading: 1, speed: 1, speedAccuracy: 1);
-  Placemark _placeMark = Placemark(name: 'Unknown', subAdministrativeArea: 'Location', isoCountryCode: 'Found');
+  Position _position = Position(
+      longitude: 0,
+      latitude: 0,
+      timestamp: DateTime.now(),
+      accuracy: 1,
+      altitude: 1,
+      altitudeAccuracy: 1,
+      heading: 1,
+      headingAccuracy: 1,
+      speed: 1,
+      speedAccuracy: 1);
+  Placemark _placeMark = Placemark(
+      name: 'Unknown',
+      subAdministrativeArea: 'Location',
+      isoCountryCode: 'Found');
   String _otp = '';
   bool _paginate = false;
   int? _pageSize;
@@ -39,6 +53,7 @@ class OrderController extends GetxController implements GetxService {
   bool _showDeliveryImageField = false;
   List<XFile> _pickedPrescriptions = [];
   bool _hideNotificationButton = false;
+  List<dynamic>? _deliveryHistory;
 
   List<OrderModel>? get allOrderList => _allOrderList;
   List<OrderModel>? get currentOrderList => _currentOrderList;
@@ -46,10 +61,12 @@ class OrderController extends GetxController implements GetxService {
   List<OrderModel>? get completedOrderList => _completedOrderList;
   List<OrderModel>? get latestOrderList => _latestOrderList;
   List<OrderDetailsModel>? get orderDetailsModel => _orderDetailsModel;
+  List<dynamic>? get deliveryHistory => _deliveryHistory;
   bool get isLoading => _isLoading;
   Position get position => _position;
   Placemark get placeMark => _placeMark;
-  String get address => '${_placeMark.name} ${_placeMark.subAdministrativeArea} ${_placeMark.isoCountryCode}';
+  String get address =>
+      '${_placeMark.name} ${_placeMark.subAdministrativeArea} ${_placeMark.isoCountryCode}';
   String get otp => _otp;
   bool get paginate => _paginate;
   int? get pageSize => _pageSize;
@@ -66,9 +83,9 @@ class OrderController extends GetxController implements GetxService {
     update();
     Response response = await orderRepo.sendDeliveredNotification(orderID);
     bool isSuccess;
-    if(response.statusCode == 200) {
+    if (response.statusCode == 200) {
       isSuccess = true;
-    }else {
+    } else {
       ApiChecker.checkApi(response);
       isSuccess = false;
     }
@@ -77,21 +94,24 @@ class OrderController extends GetxController implements GetxService {
     return isSuccess;
   }
 
-  void changeDeliveryImageStatus({bool isUpdate = true}){
+  void changeDeliveryImageStatus({bool isUpdate = true}) {
     _showDeliveryImageField = !_showDeliveryImageField;
-    if(isUpdate) {
+    if (isUpdate) {
       update();
     }
   }
 
-  void pickPrescriptionImage({required bool isRemove, required bool isCamera}) async {
-    if(isRemove) {
+  void pickPrescriptionImage(
+      {required bool isRemove, required bool isCamera}) async {
+    if (isRemove) {
       _pickedPrescriptions = [];
-    }else {
-      XFile? xFile = await ImagePicker().pickImage(source: isCamera ? ImageSource.camera : ImageSource.gallery, imageQuality: 50);
-      if(xFile != null) {
+    } else {
+      XFile? xFile = await ImagePicker().pickImage(
+          source: isCamera ? ImageSource.camera : ImageSource.gallery,
+          imageQuality: 50);
+      if (xFile != null) {
         _pickedPrescriptions.add(xFile);
-        if(Get.isDialogOpen!){
+        if (Get.isDialogOpen!) {
           Get.back();
         }
       }
@@ -104,21 +124,21 @@ class OrderController extends GetxController implements GetxService {
     update();
   }
 
-  void setOrderCancelReason(String? reason){
+  void setOrderCancelReason(String? reason) {
     _cancelReason = reason;
     update();
   }
 
-  Future<void> getOrderCancelReasons()async {
+  Future<void> getOrderCancelReasons() async {
     Response response = await orderRepo.getCancelReasons();
     if (response.statusCode == 200) {
-      OrderCancellationBody orderCancellationBody = OrderCancellationBody.fromJson(response.body);
+      OrderCancellationBody orderCancellationBody =
+          OrderCancellationBody.fromJson(response.body);
       _orderCancelReasons = [];
       for (var element in orderCancellationBody.reasons!) {
         _orderCancelReasons!.add(element);
       }
-
-    }else{
+    } else {
       ApiChecker.checkApi(response);
     }
     update();
@@ -126,23 +146,24 @@ class OrderController extends GetxController implements GetxService {
 
   Future<void> getAllOrders() async {
     Response response = await orderRepo.getAllOrders();
-    if(response.statusCode == 200) {
+    if (response.statusCode == 200) {
       _allOrderList = [];
-      response.body.forEach((order) => _allOrderList!.add(OrderModel.fromJson(order)));
+      List orders = response.body is List ? response.body : (response.body['orders'] ?? []);
+      orders.forEach((order) => _allOrderList!.add(OrderModel.fromJson(order)));
       _deliveredOrderList = [];
       for (var order in _allOrderList!) {
-        if(order.orderStatus == 'delivered'){
+        if (order.orderStatus == 'delivered') {
           _deliveredOrderList!.add(order);
         }
       }
-    }else {
+    } else {
       ApiChecker.checkApi(response);
     }
     update();
   }
 
   Future<void> getCompletedOrders(int offset) async {
-    if(offset == 1) {
+    if (offset == 1) {
       _offsetList = [];
       _offset = 1;
       _completedOrderList = null;
@@ -155,7 +176,8 @@ class OrderController extends GetxController implements GetxService {
         if (offset == 1) {
           _completedOrderList = [];
         }
-        _completedOrderList!.addAll(PaginatedOrderModel.fromJson(response.body).orders!);
+        _completedOrderList!
+            .addAll(PaginatedOrderModel.fromJson(response.body).orders!);
         _pageSize = PaginatedOrderModel.fromJson(response.body).totalSize;
         _paginate = false;
         update();
@@ -163,7 +185,7 @@ class OrderController extends GetxController implements GetxService {
         ApiChecker.checkApi(response);
       }
     } else {
-      if(_paginate) {
+      if (_paginate) {
         _paginate = false;
         update();
       }
@@ -181,10 +203,12 @@ class OrderController extends GetxController implements GetxService {
 
   Future<void> getCurrentOrders() async {
     Response response = await orderRepo.getCurrentOrders();
-    if(response.statusCode == 200) {
+    if (response.statusCode == 200) {
       _currentOrderList = [];
-      response.body.forEach((order) => _currentOrderList!.add(OrderModel.fromJson(order)));
-    }else {
+      List orders = response.body is List ? response.body : (response.body['orders'] ?? []);
+      orders.forEach(
+          (order) => _currentOrderList!.add(OrderModel.fromJson(order)));
+    } else {
       ApiChecker.checkApi(response);
     }
     update();
@@ -192,9 +216,9 @@ class OrderController extends GetxController implements GetxService {
 
   Future<void> getOrderWithId(int? orderId) async {
     Response response = await orderRepo.getOrderWithId(orderId);
-    if(response.statusCode == 200) {
+    if (response.statusCode == 200) {
       _orderModel = OrderModel.fromJson(response.body);
-    }else {
+    } else {
       ApiChecker.checkApi(response);
     }
     update();
@@ -202,18 +226,19 @@ class OrderController extends GetxController implements GetxService {
 
   Future<void> getLatestOrders() async {
     Response response = await orderRepo.getLatestOrders();
-    if(response.statusCode == 200) {
+    if (response.statusCode == 200) {
       _latestOrderList = [];
       List<int?> ignoredIdList = [];
       for (var ignore in _ignoredRequests) {
         ignoredIdList.add(ignore.id);
       }
-      response.body.forEach((order) {
-        if(!ignoredIdList.contains(OrderModel.fromJson(order).id)) {
+      List orders = response.body is List ? response.body : (response.body['orders'] ?? []);
+      orders.forEach((order) {
+        if (!ignoredIdList.contains(OrderModel.fromJson(order).id)) {
           _latestOrderList!.add(OrderModel.fromJson(order));
         }
       });
-    }else {
+    } else {
       ApiChecker.checkApi(response);
     }
     update();
@@ -221,35 +246,39 @@ class OrderController extends GetxController implements GetxService {
 
   Future<void> recordLocation(RecordLocationBody recordLocationBody) async {
     Response response = await orderRepo.recordLocation(recordLocationBody);
-    if(response.statusCode == 200) {
-
-    }else {
+    if (response.statusCode == 200) {
+    } else {
       ApiChecker.checkApi(response);
     }
   }
 
-  Future<bool> updateOrderStatus(int? orderId, String status, {bool back = false,  String? reason}) async {
+  Future<bool> updateOrderStatus(int? orderId, String status,
+      {bool back = false, String? reason}) async {
     _isLoading = true;
     update();
     List<MultipartBody> multiParts = [];
-    for(XFile file in _pickedPrescriptions) {
+    for (XFile file in _pickedPrescriptions) {
       multiParts.add(MultipartBody('order_proof[]', file));
     }
     UpdateStatusBody updateStatusBody = UpdateStatusBody(
-      orderId: orderId, status: status,
-      otp: status == 'delivered' ? _otp : null, reason: reason,
+      orderId: orderId,
+      status: status,
+      otp: status == 'delivered' ? _otp : null,
+      reason: reason,
     );
-    Response response = await orderRepo.updateOrderStatus(updateStatusBody, multiParts);
+    Response response =
+        await orderRepo.updateOrderStatus(updateStatusBody, multiParts);
     Get.back(result: response.statusCode == 200);
     bool isSuccess;
-    if(response.statusCode == 200) {
-      if(back) {
+    if (response.statusCode == 200) {
+      if (back) {
         Get.back();
       }
       getCurrentOrders();
+      Get.find<AuthController>().getProfile();
       showCustomSnackBar(response.body['message'], isError: false);
       isSuccess = true;
-    }else {
+    } else {
       ApiChecker.checkApi(response);
       isSuccess = false;
     }
@@ -261,12 +290,13 @@ class OrderController extends GetxController implements GetxService {
   Future<void> updatePaymentStatus(int index, String status) async {
     _isLoading = true;
     update();
-    UpdateStatusBody updateStatusBody = UpdateStatusBody(orderId: _currentOrderList![index].id, status: status);
+    UpdateStatusBody updateStatusBody =
+        UpdateStatusBody(orderId: _currentOrderList![index].id, status: status);
     Response response = await orderRepo.updatePaymentStatus(updateStatusBody);
-    if(response.statusCode == 200) {
+    if (response.statusCode == 200) {
       _currentOrderList![index].paymentStatus = status;
       showCustomSnackBar(response.body['message'], isError: false);
-    }else {
+    } else {
       ApiChecker.checkApi(response);
     }
     _isLoading = false;
@@ -276,26 +306,40 @@ class OrderController extends GetxController implements GetxService {
   Future<void> getOrderDetails(int? orderID) async {
     _orderDetailsModel = null;
     Response response = await orderRepo.getOrderDetails(orderID);
-    if(response.statusCode == 200) {
+    if (response.statusCode == 200) {
       _orderDetailsModel = [];
-      response.body.forEach((orderDetails) => _orderDetailsModel!.add(OrderDetailsModel.fromJson(orderDetails)));
-    }else {
+      List details = response.body is List ? response.body : (response.body['details'] ?? []);
+      details.forEach((orderDetails) =>
+          _orderDetailsModel!.add(OrderDetailsModel.fromJson(orderDetails)));
+    } else {
       ApiChecker.checkApi(response);
     }
     update();
   }
 
-  Future<bool> acceptOrder(int? orderID, int index, OrderModel orderModel) async {
+  Future<void> getOrderDeliveryHistory(int? orderID) async {
+    _deliveryHistory = null;
+    Response response = await orderRepo.getOrderDeliveryHistory(orderID);
+    if (response.statusCode == 200 && response.body is List) {
+      _deliveryHistory = response.body;
+    } else {
+      ApiChecker.checkApi(response);
+    }
+    update();
+  }
+
+  Future<bool> acceptOrder(
+      int? orderID, int index, OrderModel orderModel) async {
     _isLoading = true;
     update();
     Response response = await orderRepo.acceptOrder(orderID);
     Get.back();
     bool isSuccess;
-    if(response.statusCode == 200) {
+    if (response.statusCode == 200) {
       _latestOrderList!.removeAt(index);
       _currentOrderList!.add(orderModel);
       isSuccess = true;
-    }else {
+    } else {
       ApiChecker.checkApi(response);
       isSuccess = false;
     }
@@ -310,7 +354,8 @@ class OrderController extends GetxController implements GetxService {
   }
 
   void ignoreOrder(int index) {
-    _ignoredRequests.add(IgnoreModel(id: _latestOrderList![index].id, time: DateTime.now()));
+    _ignoredRequests.add(
+        IgnoreModel(id: _latestOrderList![index].id, time: DateTime.now()));
     _latestOrderList!.removeAt(index);
     orderRepo.setIgnoreList(_ignoredRequests);
     update();
@@ -319,8 +364,12 @@ class OrderController extends GetxController implements GetxService {
   void removeFromIgnoreList() {
     List<IgnoreModel> tempList = [];
     tempList.addAll(_ignoredRequests);
-    for(int index=0; index<tempList.length; index++) {
-      if(Get.find<SplashController>().currentTime.difference(tempList[index].time!).inMinutes > 10) {
+    for (int index = 0; index < tempList.length; index++) {
+      if (Get.find<SplashController>()
+              .currentTime
+              .difference(tempList[index].time!)
+              .inMinutes >
+          10) {
         tempList.removeAt(index);
       }
     }
@@ -328,14 +377,15 @@ class OrderController extends GetxController implements GetxService {
     _ignoredRequests.addAll(tempList);
     orderRepo.setIgnoreList(_ignoredRequests);
   }
-  
+
   Future<void> getCurrentLocation() async {
     Position currentPosition = await Geolocator.getCurrentPosition();
-    if(!GetPlatform.isWeb) {
+    if (!GetPlatform.isWeb) {
       try {
-        List<Placemark> placeMarks = await placemarkFromCoordinates(currentPosition.latitude, currentPosition.longitude);
+        List<Placemark> placeMarks = await placemarkFromCoordinates(
+            currentPosition.latitude, currentPosition.longitude);
         _placeMark = placeMarks.first;
-      }catch(_) {}
+      } catch (_) {}
     }
     _position = currentPosition;
     update();
@@ -343,9 +393,8 @@ class OrderController extends GetxController implements GetxService {
 
   void setOtp(String otp) {
     _otp = otp;
-    if(otp != '') {
+    if (otp != '') {
       update();
     }
   }
-
 }

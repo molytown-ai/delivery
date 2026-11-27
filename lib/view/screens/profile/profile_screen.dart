@@ -28,6 +28,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
 
     Get.find<AuthController>().getProfile();
+    Get.find<AuthController>().checkBiometricAvailability();
+  }
+
+  void _biometricToggle(AuthController authController) {
+    if (authController.isBiometricEnabled()) {
+      Get.dialog(ConfirmationDialog(
+        icon: Images.warning,
+        description: 'disable_biometric_confirmation'.tr,
+        isLogOut: true,
+        onYesPressed: () => authController.disableBiometricLogin(),
+      ));
+    } else {
+      final passwordController = TextEditingController();
+      Get.dialog(AlertDialog(
+        title: Text('enable_biometric_login'.tr),
+        content: TextField(
+          controller: passwordController,
+          obscureText: true,
+          decoration: InputDecoration(hintText: 'password'.tr),
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(), child: Text('cancel'.tr)),
+          TextButton(
+            onPressed: () async {
+              if (passwordController.text.trim().isEmpty) return;
+              bool success = await authController.enableBiometric(passwordController.text.trim());
+              if (success) Get.back();
+            },
+            child: Text('confirm'.tr),
+          ),
+        ],
+      ));
+    }
   }
 
   @override
@@ -119,6 +152,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Get.toNamed(RouteHelper.getIncentiveRoute());
               }),
               const SizedBox(height: Dimensions.paddingSizeSmall),
+
+              ProfileButton(icon: Icons.bar_chart, title: 'earning_report'.tr, onTap: () {
+                Get.toNamed(RouteHelper.getEarningReportRoute());
+              }),
+              const SizedBox(height: Dimensions.paddingSizeSmall),
+
+              ProfileButton(icon: Icons.account_balance_wallet, title: 'wallet'.tr, onTap: () {
+                Get.toNamed(RouteHelper.getWalletRoute());
+              }),
+              const SizedBox(height: Dimensions.paddingSizeSmall),
+
+              ProfileButton(icon: Icons.payments, title: 'withdraw_methods'.tr, onTap: () {
+                Get.toNamed(RouteHelper.getWithdrawMethodsRoute());
+              }),
+              const SizedBox(height: Dimensions.paddingSizeSmall),
+
+              if (authController.biometricAvailable)
+                ProfileButton(
+                  icon: Icons.fingerprint, title: authController.isBiometricEnabled() ? 'disable_biometric_login'.tr : 'enable_biometric_login'.tr,
+                  onTap: () => _biometricToggle(authController),
+                ),
+              if (authController.biometricAvailable) const SizedBox(height: Dimensions.paddingSizeSmall),
 
               ProfileButton(icon: Icons.list, title: 'terms_condition'.tr, onTap: () {
                 Get.toNamed(RouteHelper.getTermsRoute());

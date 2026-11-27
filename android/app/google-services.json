@@ -1,79 +1,64 @@
 {
   "project_info": {
-    "project_number": "670008827301",
-    "project_id": "storied-storm-362412",
-    "storage_bucket": "storied-storm-362412.appspot.com"
+    "project_number": "592005268015",
+    "project_id": "much-da7ea",
+    "storage_bucket": "much-da7ea.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:670008827301:android:e6b29c4af7e04441c0dc4c",
+        "mobilesdk_app_id": "1:592005268015:android:e180bdf7aece3e6892bcda",
         "android_client_info": {
           "package_name": "com.mogomunch.delivery"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "670008827301-j0j016vu37mamu1v6tvoh4aub2oek6gc.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyADIFWK31jXTtZh-Q_3jgiul2i_UDUkMJc"
+          "current_key": "AIzaSyCJpt7LsiBcedFc6NRLllodAPq7p2h8Cto"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "670008827301-j0j016vu37mamu1v6tvoh4aub2oek6gc.apps.googleusercontent.com",
-              "client_type": 3
-            },
-            {
-              "client_id": "670008827301-86eqimr9456fs062qqgeqt1955jl6vot.apps.googleusercontent.com",
-              "client_type": 2,
-              "ios_info": {
-                "bundle_id": "com.mogomunch.user"
-              }
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:670008827301:android:e7d2f0462d4c14aac0dc4c",
+        "mobilesdk_app_id": "1:592005268015:android:edceaab42ff0271292bcda",
         "android_client_info": {
-          "package_name": "com.mogomunch.user"
+          "package_name": "com.mogomunch.munch"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "670008827301-j0j016vu37mamu1v6tvoh4aub2oek6gc.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyADIFWK31jXTtZh-Q_3jgiul2i_UDUkMJc"
+          "current_key": "AIzaSyCJpt7LsiBcedFc6NRLllodAPq7p2h8Cto"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "670008827301-j0j016vu37mamu1v6tvoh4aub2oek6gc.apps.googleusercontent.com",
-              "client_type": 3
-            },
-            {
-              "client_id": "670008827301-86eqimr9456fs062qqgeqt1955jl6vot.apps.googleusercontent.com",
-              "client_type": 2,
-              "ios_info": {
-                "bundle_id": "com.mogomunch.user"
-              }
-            }
-          ]
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:592005268015:android:6467f2945b43b11d92bcda",
+        "android_client_info": {
+          "package_name": "com.mogomunch.restaurant"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCJpt7LsiBcedFc6NRLllodAPq7p2h8Cto"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
         }
       }
     }

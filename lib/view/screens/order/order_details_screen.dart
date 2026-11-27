@@ -201,7 +201,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                     style: robotoRegular,
                   ),
                 ]),
-                const SizedBox(height: Dimensions.paddingSizeLarge),
+                Align(alignment: Alignment.centerRight, child: TextButton.icon(
+                  onPressed: () => _showDeliveryHistorySheet(context, controllerOrderModel.id),
+                  icon: Icon(Icons.route, size: 18, color: Theme.of(context).primaryColor),
+                  label: Text('delivery_route'.tr, style: robotoMedium.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeSmall)),
+                )),
+                const SizedBox(height: Dimensions.paddingSizeDefault),
 
                 InfoCard(
                   title: 'restaurant_details'.tr, addressModel: DeliveryAddress(address: controllerOrderModel.restaurantAddress),
@@ -772,6 +777,49 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
           ]) : const Center(child: CircularProgressIndicator());
         }),
       ),
+    );
+  }
+
+  void _showDeliveryHistorySheet(BuildContext context, int? orderId) {
+    Get.find<OrderController>().getOrderDeliveryHistory(orderId);
+    Get.bottomSheet(
+      Container(
+        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusLarge)),
+        ),
+        child: GetBuilder<OrderController>(builder: (orderController) {
+          List<dynamic>? history = orderController.deliveryHistory;
+          if (history == null) {
+            return const SizedBox(height: 200, child: Center(child: CircularProgressIndicator()));
+          }
+          if (history.isEmpty) {
+            return SizedBox(height: 150, child: Center(child: Text('no_data_found'.tr)));
+          }
+          return SizedBox(height: context.height * 0.6, child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('delivery_route'.tr, style: robotoMedium),
+            const SizedBox(height: Dimensions.paddingSizeDefault),
+            Expanded(child: ListView.builder(
+              itemCount: history.length,
+              itemBuilder: (context, index) {
+                Map item = history[index] is Map ? history[index] : {};
+                return ListTile(
+                  dense: true,
+                  leading: CircleAvatar(
+                    radius: 12,
+                    backgroundColor: Theme.of(context).primaryColor.withOpacity(0.1),
+                    child: Text('${index + 1}', style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).primaryColor)),
+                  ),
+                  title: Text((item['location'] ?? '').toString(), style: robotoRegular),
+                  subtitle: Text((item['time'] ?? item['created_at'] ?? '').toString(), style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).disabledColor)),
+                );
+              },
+            )),
+          ]));
+        }),
+      ),
+      isScrollControlled: true,
     );
   }
 

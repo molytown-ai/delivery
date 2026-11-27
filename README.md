@@ -2,6 +2,21 @@
 
 A new Flutter application.
 
+## Android 15 & 16KB Page Support
+This app is configured to support Android 15 and 16KB page sizes.
+
+### Verification
+After building your APK or App Bundle, verify 16KB alignment using `zipalign`:
+```bash
+zipalign -vv 16 <path_to_apk>
+```
+
+Key configurations applied:
+- AGP 8.4.2 / Gradle 8.7
+- Target SDK 35
+- `extractNativeLibs="false"`
+- `useLegacyPackaging = false`
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

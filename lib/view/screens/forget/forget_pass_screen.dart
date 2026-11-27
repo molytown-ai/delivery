@@ -113,7 +113,7 @@ class _ForgetPassScreenState extends State<ForgetPassScreen> {
     String phone = _numberController.text.trim();
 
     String numberWithCountryCode = countryCode+phone;
-    bool isValid = false;
+    bool isValid = true;
     try {
       PhoneNumber phoneNumber = await PhoneNumberUtil().parse(numberWithCountryCode);
       numberWithCountryCode = '+${phoneNumber.countryCode}${phoneNumber.nationalNumber}';

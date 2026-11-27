@@ -15,7 +15,7 @@ class OrderRepo extends GetxService {
   OrderRepo({required this.apiClient, required this.sharedPreferences});
 
   Future<Response> getAllOrders() {
-    return apiClient.getData(AppConstants.allOrdersUri + getUserToken());
+    return apiClient.getData('${AppConstants.allOrdersUri}?token=${getUserToken()}&limit=50&offset=1');
   }
 
   Future<Response> getCompletedOrderList(int offset) async {
@@ -41,8 +41,7 @@ class OrderRepo extends GetxService {
   }
 
   Future<Response> updatePaymentStatus(UpdateStatusBody updateStatusBody) {
-    updateStatusBody.token = getUserToken();
-    return apiClient.postData(AppConstants.updatePaymentStatusUri, updateStatusBody.toJson());
+    return apiClient.putData('${AppConstants.updatePaymentStatusUri}?token=${getUserToken()}', updateStatusBody.toJson());
   }
 
   Future<Response> getOrderDetails(int? orderID) {
@@ -50,7 +49,7 @@ class OrderRepo extends GetxService {
   }
 
   Future<Response> acceptOrder(int? orderID) {
-    return apiClient.postData(AppConstants.acceptOrderUri, {"_method": "put", 'token': getUserToken(), 'order_id': orderID});
+    return apiClient.putData('${AppConstants.acceptOrderUri}?token=${getUserToken()}', {"order_id": orderID});
   }
 
   String getUserToken() {
@@ -78,12 +77,16 @@ class OrderRepo extends GetxService {
     return apiClient.getData('${AppConstants.currentOrderUri}${getUserToken()}&order_id=$orderId');
   }
 
+  Future<Response> getOrderDeliveryHistory(int? orderId) {
+    return apiClient.getData('${AppConstants.orderDeliveryHistoryUri}?token=${getUserToken()}&order_id=$orderId');
+  }
+
   Future<Response> getCancelReasons() async {
     return await apiClient.getData('${AppConstants.orderCancellationUri}?offset=1&limit=30&type=deliveryman');
   }
 
   Future<Response> sendDeliveredNotification(int? orderID) {
-    return apiClient.postData(AppConstants.deliveredOrderNotificationUri, {"_method": "put", 'token': getUserToken(), 'order_id': orderID});
+    return apiClient.putData('${AppConstants.deliveredOrderNotificationUri}?token=${getUserToken()}', {"order_id": orderID});
   }
 
 }

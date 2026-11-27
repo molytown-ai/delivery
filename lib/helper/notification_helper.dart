@@ -20,8 +20,17 @@ class NotificationHelper {
     var androidInitialize = const AndroidInitializationSettings('notification_icon');
     var iOSInitialize = const DarwinInitializationSettings();
     var initializationsSettings = InitializationSettings(android: androidInitialize, iOS: iOSInitialize);
-    flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>()!.requestPermission();
+  
+       // Request FCM permissions
+    await FirebaseMessaging.instance.requestPermission(
+      alert: true,
+      announcement: false,
+      badge: true,
+      carPlay: false,
+      criticalAlert: false,
+      provisional: false,
+      sound: true,
+    );
     flutterLocalNotificationsPlugin.initialize(initializationsSettings, onDidReceiveNotificationResponse: (load) async{
       try{
         if(load.payload!.isNotEmpty){
@@ -87,55 +96,69 @@ class NotificationHelper {
       try{
         if(message.data.isNotEmpty){
 
-          NotificationBody notificationBody = convertNotification(message.data)!;
+          NotificationBody? notificationBody = convertNotification(message.data);
+          if(notificationBody != null){
 
-          if(notificationBody.notificationType == NotificationType.order){
-            Get.toNamed(RouteHelper.getOrderDetailsRoute(int.parse(message.data['order_id'])));
+            if(notificationBody.notificationType == NotificationType.order){
+              Get.toNamed(RouteHelper.getOrderDetailsRoute(int.parse(message.data['order_id'])));
+            }
+            else if(notificationBody.notificationType == NotificationType.order_request){
+              Get.toNamed(RouteHelper.getMainRoute('order-request'));
+            }
+            else if(notificationBody.notificationType == NotificationType.general){
+              Get.toNamed(RouteHelper.getNotificationRoute(fromNotification: true));
+            }
+            else{
+              Get.toNamed(RouteHelper.getChatRoute(notificationBody: notificationBody, conversationId: notificationBody.conversationId));
+            }
+
           }
-          else if(notificationBody.notificationType == NotificationType.order_request){
-            Get.toNamed(RouteHelper.getMainRoute('order-request'));
-          }
-          else if(notificationBody.notificationType == NotificationType.general){
-            Get.toNamed(RouteHelper.getNotificationRoute(fromNotification: true));
-          }
-          else{
-            Get.toNamed(RouteHelper.getChatRoute(notificationBody: notificationBody, conversationId: notificationBody.conversationId));
-          }
+
         }
       }catch (_) {}
     });
+    // Create notification channel for Android
+    if (GetPlatform.isAndroid) {
+      const AndroidNotificationChannel channel = AndroidNotificationChannel(
+        'stackfood_delivery', // id
+        'stackfood_delivery name', // name
+        importance: Importance.max,
+        description: 'App notifications with custom sound',
+        playSound: true,
+        sound: RawResourceAndroidNotificationSound('notification'),
+      );
+      await flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(channel);
+    }
   }
 
   static Future<void> showNotification(RemoteMessage message, FlutterLocalNotificationsPlugin fln) async {
-    if(!GetPlatform.isIOS) {
-      String? title;
-      String? body;
-      String? image;
-      NotificationBody? notificationBody;
+    String? title;
+    String? body;
+    String? image;
+    NotificationBody? notificationBody;
 
-      title = message.notification!.title;
-      body = message.notification!.body;
-      notificationBody = convertNotification(message.data);
+    title = message.notification!.title;
+    body = message.notification!.body;
+    notificationBody = convertNotification(message.data);
 
-      if(GetPlatform.isAndroid) {
-        image = (message.notification!.android!.imageUrl != null && message.notification!.android!.imageUrl!.isNotEmpty)
-            ? message.notification!.android!.imageUrl!.startsWith('http') ? message.notification!.android!.imageUrl
-            : '${AppConstants.baseUrl}/storage/app/public/notification/${message.notification!.android!.imageUrl}' : null;
-      }else if(GetPlatform.isIOS) {
-        image = (message.notification!.apple!.imageUrl != null && message.notification!.apple!.imageUrl!.isNotEmpty)
-            ? message.notification!.apple!.imageUrl!.startsWith('http') ? message.notification!.apple!.imageUrl
-            : '${AppConstants.baseUrl}/storage/app/public/notification/${message.notification!.apple!.imageUrl}' : null;
-      }
+    if(GetPlatform.isAndroid) {
+      image = (message.notification!.android!.imageUrl != null && message.notification!.android!.imageUrl!.isNotEmpty)
+          ? message.notification!.android!.imageUrl!.startsWith('http') ? message.notification!.android!.imageUrl
+          : '${AppConstants.baseUrl}/storage/app/public/notification/${message.notification!.android!.imageUrl}' : null;
+    }else if(GetPlatform.isIOS) {
+      image = (message.notification!.apple!.imageUrl != null && message.notification!.apple!.imageUrl!.isNotEmpty)
+          ? message.notification!.apple!.imageUrl!.startsWith('http') ? message.notification!.apple!.imageUrl
+          : '${AppConstants.baseUrl}/storage/app/public/notification/${message.notification!.apple!.imageUrl}' : null;
+    }
 
-      if(image != null && image.isNotEmpty /*&& _notificationBody.notificationType != NotificationType.message*/) {
-        try{
-          await showBigPictureNotificationHiddenLargeIcon(title, body, notificationBody, image, fln);
-        }catch(e) {
-          await showBigTextNotification(title, body!, notificationBody, fln);
-        }
-      }else {
+    if(image != null && image.isNotEmpty /*&& _notificationBody.notificationType != NotificationType.message*/) {
+      try{
+        await showBigPictureNotificationHiddenLargeIcon(title, body, notificationBody, image, fln);
+      }catch(e) {
         await showBigTextNotification(title, body!, notificationBody, fln);
       }
+    }else {
+      await showBigTextNotification(title, body!, notificationBody, fln);
     }
   }
 
@@ -144,7 +167,13 @@ class NotificationHelper {
       'stackfood_delivery', 'stackfood_delivery name', playSound: true,
       importance: Importance.max, priority: Priority.max, sound: RawResourceAndroidNotificationSound('notification'),
     );
-    const NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics);
+    const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+      sound: 'notification.wav',
+    );
+    const NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics, iOS: iosDetails);
     await fln.show(0, title, body, platformChannelSpecifics, payload: notificationBody != null ? jsonEncode(notificationBody.toJson()) : null);
   }
 
@@ -154,11 +183,17 @@ class NotificationHelper {
       contentTitle: title, htmlFormatContentTitle: true,
     );
     AndroidNotificationDetails androidPlatformChannelSpecifics = AndroidNotificationDetails(
-      'stackfood_delivery channel id', 'stackfood_delivery name', importance: Importance.max,
+      'stackfood_delivery', 'stackfood_delivery name', importance: Importance.max,
       styleInformation: bigTextStyleInformation, priority: Priority.max, playSound: true,
       sound: const RawResourceAndroidNotificationSound('notification'),
     );
-    NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics);
+    const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+      sound: 'notification.wav',
+    );
+    NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics, iOS: iosDetails);
     await fln.show(0, title, body, platformChannelSpecifics, payload: notificationBody != null ? jsonEncode(notificationBody.toJson()) : null);
   }
 
@@ -176,7 +211,13 @@ class NotificationHelper {
       styleInformation: bigPictureStyleInformation, importance: Importance.max,
       sound: const RawResourceAndroidNotificationSound('notification'),
     );
-    final NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics);
+    const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+      sound: 'notification.wav',
+    );
+    final NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics, iOS: iosDetails);
     await fln.show(0, title, body, platformChannelSpecifics, payload: notificationBody != null ? jsonEncode(notificationBody.toJson()) : null);
   }
 
@@ -211,13 +252,23 @@ class NotificationHelper {
   }
 
 }
-
+@pragma('vm:entry-point') // IMPORTANT!
 Future<dynamic> myBackgroundMessageHandler(RemoteMessage message) async {
   customPrint("onBackground: ${message.notification!.title}/${message.notification!.body}/${message.notification!.titleLocKey}");
-  // var androidInitialize = new AndroidInitializationSettings('notification_icon');
-  // var iOSInitialize = new IOSInitializationSettings();
-  // var initializationsSettings = new InitializationSettings(android: androidInitialize, iOS: iOSInitialize);
-  // FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
-  // flutterLocalNotificationsPlugin.initialize(initializationsSettings);
-  // NotificationHelper.showNotification(message, flutterLocalNotificationsPlugin, true);
+  const androidInitialize = AndroidInitializationSettings('notification_icon');
+  const iOSInitialize = DarwinInitializationSettings();
+  const initializationsSettings = InitializationSettings(android: androidInitialize, iOS: iOSInitialize);
+  FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
+  flutterLocalNotificationsPlugin.initialize(initializationsSettings);
+  NotificationHelper.showNotification(message, flutterLocalNotificationsPlugin);
 }
+// Future<void> myBackgroundMessageHandler(RemoteMessage message) async {
+//   final plugin = FlutterLocalNotificationsPlugin();
+
+//   const androidSettings = AndroidInitializationSettings('notification_icon');
+//   const initSettings = InitializationSettings(android: androidSettings);
+
+//   await plugin.initialize(initSettings);
+
+//   NotificationHelper.showNotification(message, plugin); // Adjust this if needed
+// }

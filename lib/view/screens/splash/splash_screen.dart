@@ -95,6 +95,8 @@ class SplashScreenState extends State<SplashScreen> {
             }
           }
         });
+      } else {
+        Timer(const Duration(seconds: 5), _route);
       }
     });
   }

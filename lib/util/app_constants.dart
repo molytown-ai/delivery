@@ -3,7 +3,7 @@ import 'package:efood_multivendor_driver/util/images.dart';
 
 class AppConstants {
   static const String appName = 'Munch Delivery';
-  static const double appVersion = 7.1;
+  static const double appVersion = 9.3;
 
   static const String baseUrl = 'https://admin.mogomunch.com';
   static const String configUri = '/api/v1/config';
@@ -20,6 +20,7 @@ class AppConstants {
   static const String updateOrderStatusUri = '/api/v1/delivery-man/update-order-status';
   static const String updatePaymentStatusUri = '/api/v1/delivery-man/update-payment-status';
   static const String orderDetailsUri = '/api/v1/delivery-man/order-details?token=';
+  static const String orderDeliveryHistoryUri = '/api/v1/delivery-man/order-delivery-history';
   static const String acceptOrderUri = '/api/v1/delivery-man/accept-order';
   static const String activeStatusUri = '/api/v1/delivery-man/update-active-status';
   static const String updateProfileUri = '/api/v1/delivery-man/update-profile';
@@ -34,6 +35,19 @@ class AppConstants {
   static const String shiftUri = '/api/v1/delivery-man/dm-shift?token=';
   static const String deliveredOrderNotificationUri = '/api/v1/delivery-man/send-order-otp';
   static const String withdrawRequestUri = '/api/v1/delivery-man/dm-earning-request';
+  static const String earningReportUri = '/api/v1/delivery-man/earning-report?token=';
+  static const String walletPaymentListUri = '/api/v1/delivery-man/wallet-payment-list?token=';
+  static const String walletProvidedEarningListUri = '/api/v1/delivery-man/wallet-provided-earning-list?token=';
+  static const String makeCollectedCashPaymentUri = '/api/v1/delivery-man/make-collected-cash-payment?token=';
+  static const String makeWalletAdjustmentUri = '/api/v1/delivery-man/make-wallet-adjustment?token=';
+  static const String withdrawMethodCrudUri = '/api/v1/delivery-man/withdraw-method';
+  static const String withdrawMethodListUri = '/api/v1/delivery-man/get-withdraw-method-list?token=';
+  static const String disbursementReportUri = '/api/v1/delivery-man/get-disbursement-report?token=';
+  static const String dmTopicUri = '/api/v1/delivery-man/dm-topic?token=';
+  static const String biometricLoginUri = '/api/v1/auth/delivery-man/biometric-login';
+  static const String enableBiometricUri = '/api/v1/delivery-man/enable-biometric';
+  static const String disableBiometricUri = '/api/v1/delivery-man/disable-biometric';
+  static const String checkPasswordUri = '/api/v1/delivery-man/check-password';
 
   //chat url
   static const String getConversationListUri = '/api/v1/delivery-man/message/list';
@@ -55,6 +69,9 @@ class AppConstants {
   static const String ignoreList = 'ignore_list';
   static const String topic = 'all_zone_delivery_man';
   static const String zoneTopic = 'zone_topic';
+  static const String deviceId = 'device_id';
+  static const String biometricToken = 'biometric_token';
+  static const String biometricEnabled = 'biometric_enabled';
   static const String localizationKey = 'X-localization';
   static const String zoneId = 'zoneId';
   static const String langIntro = 'language_intro';

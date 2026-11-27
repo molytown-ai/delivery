@@ -15,6 +15,7 @@ import 'package:efood_multivendor_driver/data/model/response/zone_model.dart';
 import 'package:efood_multivendor_driver/data/model/response/zone_response_model.dart';
 import 'package:efood_multivendor_driver/data/repository/auth_repo.dart';
 import 'package:efood_multivendor_driver/helper/custom_print.dart';
+import 'package:efood_multivendor_driver/util/biometric_helper.dart';
 import 'package:efood_multivendor_driver/helper/route_helper.dart';
 import 'package:efood_multivendor_driver/util/images.dart';
 import 'package:efood_multivendor_driver/view/base/confirmation_dialog.dart';
@@ -114,8 +115,12 @@ class AuthController extends GetxController implements GetxService {
     Response response = await authRepo.login(phone, password);
     ResponseModel responseModel;
     if (response.statusCode == 200) {
-      authRepo.saveUserToken(response.body['token'], response.body['topic']);
-      authRepo.saveCountryAndCurrency(response.body['country'], response.body['currency']);
+      final topic = response.body['topic'];
+      final topics = topic is List ? topic.map((e) => e.toString()).toList() : [topic?.toString() ?? ''];
+      authRepo.saveUserToken(response.body['token'], topics.where((t) => t.isNotEmpty).toList());
+      if (response.body['country'] != null && response.body['currency'] != null) {
+        authRepo.saveCountryAndCurrency(response.body['country'], response.body['currency']);
+      }
       await authRepo.updateToken();
       responseModel = ResponseModel(true, 'successful');
     } else {
@@ -126,8 +131,73 @@ class AuthController extends GetxController implements GetxService {
     return responseModel;
   }
 
+  // ===================== 9.3 biometric =====================
+  bool isBiometricEnabled() => authRepo.isBiometricEnabled();
+  bool _biometricAvailable = false;
+  bool get biometricAvailable => _biometricAvailable;
+
+  Future<void> checkBiometricAvailability() async {
+    _biometricAvailable = await BiometricHelper.isAvailable();
+    update();
+  }
+
+  Future<ResponseModel> biometricLogin() async {
+    _isLoading = true;
+    update();
+    ResponseModel responseModel;
+    bool authenticated = await BiometricHelper.authenticate();
+    if (!authenticated) {
+      responseModel = ResponseModel(false, 'biometric_authentication_failed'.tr);
+      _isLoading = false;
+      update();
+      return responseModel;
+    }
+    Response response = await authRepo.biometricLogin();
+    if (response.statusCode == 200) {
+      final topic = response.body['topic'];
+      final topics = topic is List ? topic.map((e) => e.toString()).toList() : [topic?.toString() ?? ''];
+      authRepo.saveUserToken(response.body['token'], topics.where((t) => t.isNotEmpty).toList());
+      await authRepo.updateToken();
+      responseModel = ResponseModel(true, 'successful');
+    } else {
+      responseModel = ResponseModel(false, response.statusText);
+    }
+    _isLoading = false;
+    update();
+    return responseModel;
+  }
+
+  Future<bool> enableBiometric(String password) async {
+    Response checkResponse = await authRepo.checkPassword(password);
+    if (checkResponse.statusCode != 200) {
+      ApiChecker.checkApi(checkResponse);
+      return false;
+    }
+    Response response = await authRepo.enableBiometric();
+    if (response.statusCode == 200 && response.body is Map && response.body['biometric_token'] != null) {
+      await authRepo.saveBiometricToken(response.body['biometric_token'].toString());
+      showCustomSnackBar('biometric_enabled_successfully'.tr, isError: false);
+      update();
+      return true;
+    }
+    ApiChecker.checkApi(response);
+    return false;
+  }
+
+  Future<bool> disableBiometricLogin() async {
+    Response response = await authRepo.disableBiometric();
+    if (response.statusCode == 200) {
+      await authRepo.clearBiometricData();
+      showCustomSnackBar('biometric_disabled_successfully'.tr, isError: false);
+      update();
+      return true;
+    }
+    ApiChecker.checkApi(response);
+    return false;
+  }
+
   String getCurrency() {
-    return authRepo.getCurrency() ?? "\$";
+    return authRepo.getCurrency();
   }
 
   Future<void> getProfile() async {
@@ -657,6 +727,21 @@ class AuthController extends GetxController implements GetxService {
       _numberCheck = true;
     }
     if(isUpdate) {
+      update();
+    }
+  }
+
+    void validPassCheckCustom(String pass, {bool isUpdate = true}) {
+    _lengthCheck = false;
+    _numberCheck = true;
+    _uppercaseCheck = true;
+    _lowercaseCheck = true;
+    _spatialCheck = true;
+
+    if (pass.length > 3) {
+      _lengthCheck = true;
+    }
+    if (isUpdate) {
       update();
     }
   }

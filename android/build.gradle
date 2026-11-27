@@ -1,25 +1,65 @@
 buildscript {
-    ext.kotlin_version = '1.6.21'
+    ext.kotlin_version = '2.2.20'
     repositories {
         google()
-        jcenter()
+        mavenCentral()
     }
-
     dependencies {
-        classpath 'com.android.tools.build:gradle:7.2.1'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
-        classpath 'com.google.gms:google-services:4.3.13'
     }
 }
 
 allprojects {
     repositories {
         google()
-        jcenter()
+        mavenCentral()
     }
 
     tasks.withType(JavaCompile) {
         options.compilerArgs << '-Xlint:-options'
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        kotlinOptions {
+            jvmTarget = JavaVersion.VERSION_17
+        }
+    }
+
+    // Force Java 17 for all subprojects
+    afterEvaluate { project ->
+        if (project.hasProperty("android")) {
+            android {
+                compileOptions {
+                    sourceCompatibility JavaVersion.VERSION_17
+                    targetCompatibility JavaVersion.VERSION_17
+                }
+            }
+        }
+    }
+
+    // Configure for 16KB memory page size support
+    afterEvaluate { project ->
+        if (project.hasProperty("android")) {
+            android {
+                compileSdkVersion 36
+            }
+        }
+    }
+
+    // Provide a namespace for legacy plugins that only declare package in the manifest
+    afterEvaluate { project ->
+        def androidExt = project.extensions.findByName('android')
+        if (androidExt != null && androidExt.namespace == null) {
+            def manifestFile = project.file('src/main/AndroidManifest.xml')
+            if (manifestFile.exists()) {
+                def pkg = new XmlParser().parse(manifestFile).@package
+                if (pkg != null) {
+                    androidExt.namespace = pkg.toString()
+                }
+            }
+        }
     }
 }
 
@@ -29,6 +69,50 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(':app')
+
+    // Force Kotlin version for all subprojects
+    project.configurations.all {
+        exclude group: 'io.flutter', module: 'armeabi_v7a_debug'
+        resolutionStrategy {
+            force 'org.jetbrains.kotlin:kotlin-stdlib:2.2.20'
+            force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.2.20'
+            force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.2.20'
+            force 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20'
+            force 'com.google.android.material:material:1.6.0'
+            force 'androidx.constraintlayout:constraintlayout:2.2.0'
+        }
+    }
+
+    // Force Kotlin plugin version for plugins
+    project.buildscript {
+        repositories {
+            google()
+            mavenCentral()
+        }
+        dependencies {
+            classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20"
+        }
+        configurations.classpath {
+            resolutionStrategy {
+                force 'com.android.tools.build:gradle:8.11.1'
+                force 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20'
+            }
+        }
+    }
+
+    project.tasks.matching { it.name ==~ /extract.*Annotations/ }.configureEach {
+        enabled = false
+    }
+
+    gradle.afterProject { proj, state ->
+        if (proj != rootProject && proj.plugins.hasPlugin('com.android.library')) {
+            ['debug', 'release'].each { v ->
+                def f = new File(proj.buildDir, "intermediates/annotations_typedef_file/" + v + "/extract" + v.capitalize() + "Annotations/typedefs.txt")
+                f.parentFile.mkdirs()
+                if (!f.exists()) f.text = ''
+            }
+        }
+    }
 }
 
 tasks.register("clean", Delete) {

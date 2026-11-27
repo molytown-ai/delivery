@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:efood_multivendor_driver/data/model/body/delivery_man_body.dart';
 import 'package:efood_multivendor_driver/data/model/body/record_location_body.dart';
@@ -23,6 +24,60 @@ class AuthRepo {
 
   Future<Response> login(String phone, String password) async {
     return await apiClient.postData(AppConstants.loginUri, {"phone": phone, "password": password});
+  }
+
+  // ===================== 9.3 biometric =====================
+  Future<String> getDeviceId() async {
+    String? deviceId = sharedPreferences.getString(AppConstants.deviceId);
+    if (deviceId == null || deviceId.isEmpty) {
+      deviceId = '${DateTime.now().microsecondsSinceEpoch}-${identityHashCode(this)}';
+      await sharedPreferences.setString(AppConstants.deviceId, deviceId);
+    }
+    return deviceId;
+  }
+
+  bool isBiometricEnabled() {
+    return sharedPreferences.getBool(AppConstants.biometricEnabled) ?? false;
+  }
+
+  String? getBiometricToken() {
+    return sharedPreferences.getString(AppConstants.biometricToken);
+  }
+
+  Future<Response> biometricLogin() async {
+    return await apiClient.postData(AppConstants.biometricLoginUri, {
+      'device_id': await getDeviceId(),
+      'biometric_token': getBiometricToken() ?? '',
+    });
+  }
+
+  Future<Response> enableBiometric() async {
+    return await apiClient.postData('${AppConstants.enableBiometricUri}?token=${getUserToken()}', {
+      'device_id': await getDeviceId(),
+      'device_name': '${GetPlatform.isAndroid ? 'Android' : 'iOS'} device',
+    });
+  }
+
+  Future<Response> disableBiometric() async {
+    return await apiClient.postData('${AppConstants.disableBiometricUri}?token=${getUserToken()}', {
+      'device_id': await getDeviceId(),
+    });
+  }
+
+  Future<Response> checkPassword(String password) async {
+    return await apiClient.postData('${AppConstants.checkPasswordUri}?token=${getUserToken()}', {
+      'password': password,
+    });
+  }
+
+  Future<void> saveBiometricToken(String token) async {
+    await sharedPreferences.setString(AppConstants.biometricToken, token);
+    await sharedPreferences.setBool(AppConstants.biometricEnabled, true);
+  }
+
+  Future<void> clearBiometricData() async {
+    await sharedPreferences.remove(AppConstants.biometricToken);
+    await sharedPreferences.setBool(AppConstants.biometricEnabled, false);
   }
 
   Future<Response> getProfileInfo() async {
@@ -57,8 +112,8 @@ class AuthRepo {
   }
 
   Future<Response> changePassword(ProfileModel userInfoModel, String password) async {
-    return await apiClient.postData(AppConstants.updateProfileUri, {'_method': 'put', 'f_name': userInfoModel.fName,
-      'l_name': userInfoModel.lName, 'email': userInfoModel.email, 'password': password, 'token': getUserToken()});
+    return await apiClient.putData('${AppConstants.updateProfileUri}?token=${getUserToken()}', {'f_name': userInfoModel.fName,
+      'l_name': userInfoModel.lName, 'email': userInfoModel.email, 'password': password});
   }
 
   Future<Response> updateActiveStatus({int? shiftId}) async {
@@ -87,17 +142,31 @@ class AuthRepo {
       }
       if(!GetPlatform.isWeb) {
         FirebaseMessaging.instance.subscribeToTopic(AppConstants.topic);
-        FirebaseMessaging.instance.subscribeToTopic(sharedPreferences.getString(AppConstants.zoneTopic)!);
+        for (final zoneTopic in _zoneTopics()) {
+          FirebaseMessaging.instance.subscribeToTopic(zoneTopic);
+        }
+        _syncDmTopics();
 
       }
     }
-    return await apiClient.postData(AppConstants.tokenUri, {"_method": "put", "token": getUserToken(), "fcm_token": notificationDeviceToken.isNotEmpty ? notificationDeviceToken : deviceToken});
+    return await apiClient.putData('${AppConstants.tokenUri}?token=${getUserToken()}', {"fcm_token": notificationDeviceToken.isNotEmpty ? notificationDeviceToken : deviceToken});
+  }
+
+  Future<void> _syncDmTopics() async {
+    try {
+      Response response = await apiClient.getData('${AppConstants.dmTopicUri}${getUserToken()}');
+      if (response.statusCode == 200 && response.body is Map && response.body['topic'] is List) {
+        for (final topic in response.body['topic']) {
+          FirebaseMessaging.instance.subscribeToTopic(topic.toString());
+        }
+      }
+    } catch (_) {}
   }
 
   Future<String?> _saveDeviceToken() async {
     String? deviceToken = '';
     if(!GetPlatform.isWeb) {
-      deviceToken = (await FirebaseMessaging.instance.getToken())!;
+      deviceToken = (await FirebaseMessaging.instance.getToken()) ?? "";
     }
     customPrint('--------Device Token---------- $deviceToken');
     return deviceToken;
@@ -112,17 +181,29 @@ class AuthRepo {
   }
 
   Future<Response> resetPassword(String? resetToken, String phone, String password, String confirmPassword) async {
-    return await apiClient.postData(
+    return await apiClient.putData(
       AppConstants.resetPasswordUri,
-      {"_method": "put", "phone": phone, "reset_token": resetToken, "password": password, "confirm_password": confirmPassword},
+      {"phone": phone, "reset_token": resetToken, "password": password, "confirm_password": confirmPassword},
     );
   }
 
-  Future<bool> saveUserToken(String token, String topic) async {
+  Future<bool> saveUserToken(String token, List<String> topics) async {
     apiClient.token = token;
     apiClient.updateHeader(token, sharedPreferences.getString(AppConstants.languageCode));
-    sharedPreferences.setString(AppConstants.zoneTopic, topic);
+    if (topics.isNotEmpty) {
+      sharedPreferences.setString(AppConstants.zoneTopic, jsonEncode(topics));
+    }
     return await sharedPreferences.setString(AppConstants.token, token);
+  }
+
+  List<String> _zoneTopics() {
+    final raw = sharedPreferences.getString(AppConstants.zoneTopic);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) return decoded.map((e) => e.toString()).toList();
+    } catch (_) {}
+    return [raw];
   }
 
   String getUserToken() {
@@ -136,9 +217,11 @@ class AuthRepo {
   Future<bool> clearSharedData() async {
     if(!GetPlatform.isWeb) {
       await FirebaseMessaging.instance.unsubscribeFromTopic(AppConstants.topic);
-      FirebaseMessaging.instance.unsubscribeFromTopic(sharedPreferences.getString(AppConstants.zoneTopic)!);
+      for (final zoneTopic in _zoneTopics()) {
+        FirebaseMessaging.instance.unsubscribeFromTopic(zoneTopic);
+      }
 
-      apiClient.postData(AppConstants.tokenUri, {"_method": "put", "token": getUserToken(), "fcm_token": '@'});
+      apiClient.putData('${AppConstants.tokenUri}?token=${getUserToken()}', {"fcm_token": '@'});
     }
     await sharedPreferences.remove(AppConstants.token);
     await sharedPreferences.setStringList(AppConstants.ignoreList, []);
@@ -189,7 +272,9 @@ class AuthRepo {
       if(!GetPlatform.isWeb) {
         updateToken(notificationDeviceToken: '@');
         FirebaseMessaging.instance.unsubscribeFromTopic(AppConstants.topic);
-        FirebaseMessaging.instance.unsubscribeFromTopic(sharedPreferences.getString(AppConstants.zoneTopic)!);
+        for (final zoneTopic in _zoneTopics()) {
+          FirebaseMessaging.instance.unsubscribeFromTopic(zoneTopic);
+        }
       }
     }
     sharedPreferences.setBool(AppConstants.notification, isActive);
@@ -226,7 +311,18 @@ class AuthRepo {
   }
 
   Future<Response> registerDeliveryMan(DeliveryManBody deliveryManBody, List<MultipartBody> multiParts) async {
-    return apiClient.postMultipartData(AppConstants.dmRegisterUri, deliveryManBody.toJson(), multiParts);
+    Map<String, String> body = deliveryManBody.toJson();
+    if (deliveryManBody.earning == '1') {
+      try {
+        Response shiftsResponse = await apiClient.getData('/api/v1/dm-shifts');
+        if (shiftsResponse.statusCode == 200 && shiftsResponse.body is List) {
+          body['shifts'] = jsonEncode(
+            (shiftsResponse.body as List).map((shift) => shift['id']).toList(),
+          );
+        }
+      } catch (_) {}
+    }
+    return apiClient.postMultipartData(AppConstants.dmRegisterUri, body, multiParts);
   }
 
   Future<Response> getVehicleList() async {
